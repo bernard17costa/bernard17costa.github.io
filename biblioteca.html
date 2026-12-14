@@ -7,53 +7,74 @@
     <!-- Tailwind CSS para estilização rápida -->
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-gray-100 min-h-screen p-6">
-    <div class="max-w-7xl mx-auto bg-white shadow-md rounded-lg p-6">
-        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">📚 Minha Biblioteca Pessoal</h1>
+<body class="bg-gray-100 min-h-screen p-4 sm:p-6">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-6 items-start">
         
-        <!-- Caixa de Pesquisa e Filtro por Gênero -->
-        <div class="mb-6 flex flex-col sm:flex-row gap-3">
-            <input type="text" id="searchInput" placeholder="Pesquisar por título, autor, editora, gênero ou ISBN..." 
-                class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <select id="generoFilter" class="px-4 py-2 border rounded-lg bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="">Todos os gêneros</option>
-            </select>
-        </div>
-        
-        <!-- Contador de Livros -->
-        <div class="mb-6 text-sm text-gray-600 font-medium" id="contador-livros">
-            Carregando quantidade de livros...
-        </div>
-        
-        <!-- Tabela de Livros -->
-        <div class="overflow-x-auto">
-            <table class="w-full table-auto border-collapse text-sm">
-                <thead>
-                    <tr class="bg-blue-600 text-white text-left">
-                        <th class="p-3">Capa</th>
-                        <th class="p-3">Título / Título Original</th>
-                        <th class="p-3">Autor(es) / Tradutor</th>
-                        <th class="p-3">Editora</th>
-                        <th class="p-3">Publicação / Edição / Impressão</th>
-                        <th class="p-3">Gênero</th>
-                        <th class="p-3">Língua</th>
-                        <th class="p-3">Emprestado</th>
-                        <th class="p-3">ISBN</th>
-                    </tr>
-                </thead>
-                <tbody id="tabela-livros" class="divide-y divide-gray-200">
-                    <tr>
-                        <td colspan="9" class="text-center p-6 text-gray-500">Carregando livros...</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <!-- Barra Lateral de Gêneros -->
+        <aside class="w-full lg:w-64 shrink-0 bg-white shadow-md rounded-lg p-4 lg:sticky lg:top-6">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 mb-3">
+                Gêneros
+            </h2>
+            <ul id="lista-generos" class="space-y-1 text-sm max-h-[70vh] overflow-y-auto pr-1">
+                <li class="text-gray-400 italic text-xs">Carregando gêneros...</li>
+            </ul>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main class="flex-1 w-full bg-white shadow-md rounded-lg p-6 overflow-hidden">
+            <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">📚 Minha Biblioteca Pessoal</h1>
+            
+            <!-- Caixa de Pesquisa -->
+            <div class="mb-4">
+                <input type="text" id="searchInput" placeholder="Pesquisar por título, autor, editora, gênero ou ISBN..." 
+                    class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            
+            <!-- Contador de Livros e Filtro Ativo -->
+            <div class="mb-6 flex flex-wrap items-center justify-between gap-2 text-sm text-gray-600 font-medium">
+                <div id="contador-livros">Carregando quantidade de livros...</div>
+                <div id="filtro-ativo" class="hidden"></div>
+            </div>
+            
+            <!-- Tabela de Livros -->
+            <div class="overflow-x-auto">
+                <table class="w-full table-auto border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-blue-600 text-white text-left">
+                            <th class="p-3">Capa</th>
+                            <th class="p-3">Título / Título Original</th>
+                            <th class="p-3">Autor(es) / Tradutor</th>
+                            <th class="p-3">Editora</th>
+                            <th class="p-3">Publicação / Edição / Impressão</th>
+                            <th class="p-3">Gênero</th>
+                            <th class="p-3">Língua</th>
+                            <th class="p-3">Emprestado</th>
+                            <th class="p-3">ISBN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabela-livros" class="divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="9" class="text-center p-6 text-gray-500">Carregando livros...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
     </div>
 
     <script>
         const URL_JSON = "https://raw.githubusercontent.com/bernard17costa/personal_library/main/livros.json";
 
         let listaLivros = [];
+        let generoSelecionado = "";
+
+        function extrairGeneros(livro) {
+            if (!livro || !livro.genero) return [];
+            return String(livro.genero)
+                .split(/[;,|]/)
+                .map(g => g.trim())
+                .filter(Boolean);
+        }
 
         async function carregarBiblioteca() {
             try {
@@ -69,7 +90,7 @@
                     return autorA.localeCompare(autorB, 'pt-BR');
                 });
 
-                preencherFiltroGeneros(listaLivros);
+                renderizarBarraLateralGeneros(listaLivros);
                 aplicarFiltros();
             } catch (error) {
                 console.error(error);
@@ -77,32 +98,110 @@
                     <tr><td colspan="9" class="text-center p-6 text-red-500">Erro ao carregar a base de dados. Verifique o link e se o arquivo livros.json é público.</td></tr>
                 `;
                 document.getElementById("contador-livros").innerText = "Erro ao carregar contagem.";
+                document.getElementById("lista-generos").innerHTML = `
+                    <li class="text-red-500 text-xs">Erro ao carregar gêneros.</li>
+                `;
             }
         }
 
-        function preencherFiltroGeneros(livros) {
-            const select = document.getElementById("generoFilter");
-            const generosUnicos = [...new Set(
-                livros
-                    .map(l => (l.genero || "").trim())
-                    .filter(Boolean)
-            )].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        function renderizarBarraLateralGeneros(livros) {
+            const listaEl = document.getElementById("lista-generos");
+            const contagemPorGenero = new Map();
+            let semGeneroCount = 0;
 
-            select.innerHTML = `<option value="">Todos os gêneros</option>`;
-            generosUnicos.forEach(genero => {
-                const option = document.createElement("option");
-                option.value = genero;
-                option.textContent = genero;
-                select.appendChild(option);
+            livros.forEach(livro => {
+                const generos = extrairGeneros(livro);
+                if (generos.length === 0) {
+                    semGeneroCount++;
+                    return;
+                }
+                // Evita contar o mesmo gênero duas vezes no mesmo livro
+                const unicosDoLivro = [...new Set(generos)];
+                unicosDoLivro.forEach(g => {
+                    contagemPorGenero.set(g, (contagemPorGenero.get(g) || 0) + 1);
+                });
             });
+
+            const generosOrdenados = [...contagemPorGenero.keys()].sort((a, b) =>
+                a.localeCompare(b, 'pt-BR')
+            );
+
+            listaEl.innerHTML = "";
+
+            const criarItemBotao = (label, valor, quantidade) => {
+                const li = document.createElement("li");
+                const ativo = generoSelecionado === valor;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = `w-full flex items-center justify-between px-3 py-2 rounded-md text-left transition ${
+                    ativo
+                        ? "bg-blue-600 text-white font-semibold"
+                        : "text-gray-700 hover:bg-gray-100"
+                }`;
+                btn.innerHTML = `
+                    <span class="truncate pr-2">${label}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full ${
+                        ativo ? "bg-blue-500 text-white" : "bg-gray-200 text-gray-600"
+                    }">${quantidade}</span>
+                `;
+                btn.addEventListener("click", () => {
+                    generoSelecionado = valor;
+                    renderizarBarraLateralGeneros(listaLivros);
+                    aplicarFiltros();
+                });
+                li.appendChild(btn);
+                return li;
+            };
+
+            // Opção "Todos"
+            listaEl.appendChild(criarItemBotao("Todos os gêneros", "", livros.length));
+
+            // Cada gênero individualmente
+            generosOrdenados.forEach(genero => {
+                listaEl.appendChild(criarItemBotao(genero, genero, contagemPorGenero.get(genero)));
+            });
+
+            // Opção para livros ainda sem gênero classificado
+            if (semGeneroCount > 0) {
+                listaEl.appendChild(criarItemBotao("Sem gênero", "__SEM_GENERO__", semGeneroCount));
+            }
         }
 
         function aplicarFiltros() {
             const termo = document.getElementById("searchInput").value.trim().toLowerCase();
-            const generoSelecionado = document.getElementById("generoFilter").value;
+            const filtroAtivoEl = document.getElementById("filtro-ativo");
+
+            if (generoSelecionado) {
+                const rotulo = generoSelecionado === "__SEM_GENERO__" ? "Sem gênero" : generoSelecionado;
+                filtroAtivoEl.classList.remove("hidden");
+                filtroAtivoEl.innerHTML = `
+                    <span class="inline-flex items-center gap-2 bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full text-xs">
+                        Filtro: <strong>${rotulo}</strong>
+                        <button type="button" id="limparGeneroBtn" class="hover:text-blue-900 font-bold" title="Limpar filtro">✕</button>
+                    </span>
+                `;
+                document.getElementById("limparGeneroBtn").addEventListener("click", () => {
+                    generoSelecionado = "";
+                    renderizarBarraLateralGeneros(listaLivros);
+                    aplicarFiltros();
+                });
+            } else {
+                filtroAtivoEl.classList.add("hidden");
+                filtroAtivoEl.innerHTML = "";
+            }
 
             const filtrados = listaLivros.filter(livro => {
-                const bateGenero = !generoSelecionado || ((livro.genero || "").trim() === generoSelecionado);
+                const generosLivro = extrairGeneros(livro);
+                let bateGenero = true;
+
+                if (generoSelecionado === "__SEM_GENERO__") {
+                    bateGenero = generosLivro.length === 0;
+                } else if (generoSelecionado) {
+                    bateGenero = generosLivro.some(
+                        g => g.toLowerCase() === generoSelecionado.toLowerCase()
+                    );
+                }
+
                 const bateTexto = !termo || (
                     (livro.titulo && livro.titulo.toLowerCase().includes(termo)) ||
                     (livro["titulo original"] && livro["titulo original"].toLowerCase().includes(termo)) ||
@@ -111,6 +210,7 @@
                     (livro.genero && livro.genero.toLowerCase().includes(termo)) ||
                     (livro.isbn && livro.isbn.toLowerCase().includes(termo))
                 );
+
                 return bateGenero && bateTexto;
             });
 
@@ -152,8 +252,11 @@
                     livro.impressao ? `Imp: ${livro.impressao}` : ""
                 ].filter(Boolean).join(" | ");
 
-                const generoHtml = livro.genero
-                    ? `<span class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-1 rounded text-xs font-medium">${livro.genero}</span>`
+                const generosLista = extrairGeneros(livro);
+                const generoHtml = generosLista.length > 0
+                    ? `<div class="flex flex-wrap gap-1">${generosLista
+                        .map(g => `<span class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap">${g}</span>`)
+                        .join("")}</div>`
                     : "-";
 
                 tr.innerHTML = `
@@ -178,7 +281,6 @@
         }
 
         document.getElementById("searchInput").addEventListener("input", aplicarFiltros);
-        document.getElementById("generoFilter").addEventListener("change", aplicarFiltros);
 
         carregarBiblioteca();
     </script>
