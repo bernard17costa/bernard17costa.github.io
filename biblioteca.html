@@ -9,16 +9,6 @@
 </head>
 <body class="bg-gray-100 min-h-screen p-4 sm:p-6">
     <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-6 items-start">
-        
-        <!-- Barra Lateral de Gêneros -->
-        <aside class="w-full lg:w-64 shrink-0 bg-white shadow-md rounded-lg p-4 lg:sticky lg:top-6">
-            <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 mb-3">
-                Gêneros
-            </h2>
-            <ul id="lista-generos" class="space-y-1 text-sm max-h-[70vh] overflow-y-auto pr-1">
-                <li class="text-gray-400 italic text-xs">Carregando gêneros...</li>
-            </ul>
-        </aside>
 
         <!-- Conteúdo Principal -->
         <main class="flex-1 w-full bg-white shadow-md rounded-lg p-6 overflow-hidden">
@@ -60,6 +50,17 @@
                 </table>
             </div>
         </main>
+
+        <!-- Barra Lateral de Gêneros (Direita) -->
+        <aside class="w-full lg:w-64 shrink-0 bg-white shadow-md rounded-lg p-4 lg:sticky lg:top-6">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-gray-500 mb-3">
+                Gêneros
+            </h2>
+            <ul id="lista-generos" class="space-y-1 text-sm max-h-[70vh] overflow-y-auto pr-1">
+                <li class="text-gray-400 italic text-xs">Carregando gêneros...</li>
+            </ul>
+        </aside>
+
     </div>
 
     <script>
@@ -115,7 +116,6 @@
                     semGeneroCount++;
                     return;
                 }
-                // Evita contar o mesmo gênero duas vezes no mesmo livro
                 const unicosDoLivro = [...new Set(generos)];
                 unicosDoLivro.forEach(g => {
                     contagemPorGenero.set(g, (contagemPorGenero.get(g) || 0) + 1);
@@ -153,15 +153,12 @@
                 return li;
             };
 
-            // Opção "Todos"
             listaEl.appendChild(criarItemBotao("Todos os gêneros", "", livros.length));
 
-            // Cada gênero individualmente
             generosOrdenados.forEach(genero => {
                 listaEl.appendChild(criarItemBotao(genero, genero, contagemPorGenero.get(genero)));
             });
 
-            // Opção para livros ainda sem gênero classificado
             if (semGeneroCount > 0) {
                 listaEl.appendChild(criarItemBotao("Sem gênero", "__SEM_GENERO__", semGeneroCount));
             }
@@ -225,64 +222,4 @@
 
             const total = livros.length;
             if (total === 1) {
-                contadorEl.innerText = "1 livro cadastrado";
-            } else {
-                contadorEl.innerText = `${total} livros cadastrados`;
-            }
-
-            if (total === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center p-6 text-gray-500">Nenhum livro encontrado.</td></tr>`;
-                return;
-            }
-
-            livros.forEach(livro => {
-                const tr = document.createElement("tr");
-                tr.classList.add("hover:bg-gray-50");
-
-                const capaHtml = livro.capa 
-                    ? `<img src="${livro.capa}" alt="Capa" class="w-12 h-16 object-cover rounded shadow">` 
-                    : `<div class="w-12 h-16 bg-gray-200 flex items-center justify-center text-[10px] text-gray-400 rounded text-center p-1">Sem capa</div>`;
-
-                const tituloOriginalHtml = livro["titulo original"] ? `<br><span class="text-xs text-gray-400 italic">Orig: ${livro["titulo original"]}</span>` : "";
-                const tradutorHtml = livro.tradutor ? `<br><span class="text-xs text-gray-400">Trad: ${livro.tradutor}</span>` : "";
-                
-                const detalhesPub = [
-                    livro.publicacao ? `Pub: ${livro.publicacao}` : "",
-                    livro.edicao ? `Ed: ${livro.edicao}` : "",
-                    livro.impressao ? `Imp: ${livro.impressao}` : ""
-                ].filter(Boolean).join(" | ");
-
-                const generosLista = extrairGeneros(livro);
-                const generoHtml = generosLista.length > 0
-                    ? `<div class="flex flex-wrap gap-1">${generosLista
-                        .map(g => `<span class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-xs font-medium whitespace-nowrap">${g}</span>`)
-                        .join("")}</div>`
-                    : "-";
-
-                tr.innerHTML = `
-                    <td class="p-3">${capaHtml}</td>
-                    <td class="p-3 font-medium text-gray-800">
-                        ${livro.titulo || "<span class='text-amber-600 italic'>Aguardando atualização...</span>"}
-                        ${tituloOriginalHtml}
-                    </td>
-                    <td class="p-3 text-gray-600 font-medium">
-                        ${livro.autor || "-"}
-                        ${tradutorHtml}
-                    </td>
-                    <td class="p-3 text-gray-600">${livro.editora || "-"}</td>
-                    <td class="p-3 text-gray-600 text-xs">${detalhesPub || "-"}</td>
-                    <td class="p-3 text-gray-600">${generoHtml}</td>
-                    <td class="p-3 text-gray-600">${livro.lingua || "-"}</td>
-                    <td class="p-3 text-gray-600">${livro.emprestado ? `<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-semibold">${livro.emprestado}</span>` : "-"}</td>
-                    <td class="p-3 text-gray-500 font-mono text-xs">${livro.isbn}</td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        document.getElementById("searchInput").addEventListener("input", aplicarFiltros);
-
-        carregarBiblioteca();
-    </script>
-</body>
-</html>
+                contadorEl.innerText
